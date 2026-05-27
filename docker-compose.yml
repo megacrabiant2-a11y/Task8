@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: rabbitmq-broker
+    ports:
+      - "5672:5672"   # Порт для обмена сообщениями (pika)
+      - "15672:15672" # Порт для красивой веб-панели управления брокером
+    networks:
+      - library-net
+
+  books-service:
+    build: ./books-service
+    container_name: books-publisher
+    ports:
+      - "8000:8000"
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+    depends_on:
+      - rabbitmq
+    networks:
+      - library-net
+
+  notifications-service:
+    build: ./notifications-service
+    container_name: notifications-consumer
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+    depends_on:
+      - rabbitmq
+    networks:
+      - library-net
+
+networks:
+  library-net:
+    driver: bridge
